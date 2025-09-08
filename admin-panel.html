@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bakery Admin Panel</title>
+  <style>
+    :root {
+      --primary: #d35400;
+      --secondary: #f39c12;
+      --bg: #fffaf3;
+      --text: #333;
+      --radius: 12px;
+    }
+    body {
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 1rem;
+      text-align: center;
+    }
+    .container {
+      padding: 1rem;
+      max-width: 900px;
+      margin: auto;
+    }
+    .login-box, .orders {
+      background: white;
+      border-radius: var(--radius);
+      padding: 1rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      margin-top: 1rem;
+    }
+    input, select, button {
+      padding: 0.5rem;
+      border-radius: var(--radius);
+      border: 1px solid #ccc;
+      margin: 0.25rem 0;
+    }
+    button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover { background: var(--secondary); }
+    .order {
+      border: 1px solid #eee;
+      border-radius: var(--radius);
+      padding: 0.75rem;
+      margin-bottom: 0.75rem;
+      background: #fff;
+    }
+    .status {
+      display: inline-block;
+      padding: 0.25rem 0.5rem;
+      border-radius: var(--radius);
+      margin-left: 0.5rem;
+      font-size: 0.85rem;
+    }
+    .Received { background: #dfe6e9; }
+    .Baking { background: #74b9ff; color: white; }
+    .Out { background: #f1c40f; color: white; }
+    .Completed { background: #2ecc71; color: white; }
+    .Cancelled { background: #e74c3c; color: white; }
+    .top-filters {
+      margin: 1rem 0;
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Bakery Admin Panel</h1>
+  </header>
+  <div class="container">
+    <!-- Login Box -->
+    <div id="loginBox" class="login-box">
+      <h3>Admin Login</h3>
+      <input type="email" id="adminEmail" placeholder="Email" /><br />
+      <input type="password" id="adminPass" placeholder="Password" /><br />
+      <button onclick="loginAdmin()">Login</button>
+      <p id="loginMsg" style="color:red"></p>
+    </div>
+
+    <!-- Orders Panel -->
+    <div id="ordersPanel" class="orders" style="display:none;">
+      <h3>Manage Orders</h3>
+      <div class="top-filters">
+        <label>Filter by Status:
+          <select id="filterStatus" onchange="renderOrders()">
+            <option value="All">All</option>
+            <option value="Received">Received</option>
+            <option value="Baking">Baking</option>
+            <option value="Out">Out for delivery</option>
+            <option value="Completed">Completed</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+        </label>
+        <button onclick="showWhatsappLog()">View WhatsApp Log</button>
+        <button onclick="logoutAdmin()">Logout</button>
+      </div>
+      <div id="ordersList"></div>
+    </div>
+
+    <!-- WhatsApp Log Panel -->
+    <div id="whatsappLogPanel" class="orders" style="display:none;">
+      <h3>WhatsApp Sending Log (Manual)</h3>
+      <button onclick="renderOrders()">Back to Orders</button>
+      <p>This is a log of messages that were intended for automatic sending. Click "Send Manually" to open WhatsApp and send the message.</p>
+      <div id="whatsappLogList"></div>
+    </div>
+  </div>
+
+  <script>
+    // Dummy admin credentials
+    const ADMIN_EMAIL = "simu";
+    const ADMIN_PASS = "123";
+
+    const OrdersAPI = {
+        async get() {
+            try {
+                const response = await fetch('api.php');
+                if (!response.ok) throw new Error('Network response was not ok');
+                return await response.json();
+            } catch (error) {
+                console.error('Failed to fetch orders:', error);
+                alert('Could not load orders.');
+                return [];
+            }
+        },
+        async set(list) {
+            try {
+                const response = await fetch('api.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(list)
+                });
+                if (!response.ok) throw new Error('Network response was not ok');
+            } catch (error) {
+                console.error('Failed to save orders:', error);
+                alert('Could not save orders.');
+            }
+        }
+    };
+
+    function loginAdmin(){
+      let email = document.getElementById("adminEmail").value;
+      let pass = document.getElementById("adminPass").value;
+      if(email===ADMIN_EMAIL && pass===ADMIN_PASS){
+        document.getElementById("loginBox").style.display="none";
+        document.getElementById("ordersPanel").style.display="block";
+        document.getElementById("whatsappLogPanel").style.display="none"; // Hide log on login
+        renderOrders();
+      } else {
+        document.getElementById("loginMsg").textContent="Invalid credentials";
+      }
+    }
+
+    function logoutAdmin(){
+      document.getElementById("ordersPanel").style.display="none";
+      document.getElementById("whatsappLogPanel").style.display="none";
+      document.getElementById("loginBox").style.display="block";
+    }
+
+    async function updateStatus(id,newStatus){
+      let orders = await OrdersAPI.get();
+      let idx = orders.findIndex(o=>o.id===id);
+      if(idx>-1){
+        // status mapping for compatibility
+        let statusMap = {
+          "Received": "received",
+          "Baking": "baking",
+          "Out": "out",
+          "Completed": "complete",
+          "Cancelled": "cancel"
+        };
+        orders[idx].status = statusMap[newStatus] || newStatus.toLowerCase();
+        await OrdersAPI.set(orders);
+        renderOrders();
+      }
+    }
+
+    async function deleteOrder(id){
+      if(confirm("Delete this order?")){
+        let orders = await OrdersAPI.get();
+        orders = orders.filter(o=>o.id!==id);
+        await OrdersAPI.set(orders);
+        renderOrders();
+      }
+    }
+
+    async function renderOrders(){
+      document.getElementById("whatsappLogPanel").style.display = "none";
+      document.getElementById("ordersPanel").style.display = "block";
+      let filter = document.getElementById("filterStatus").value;
+      let list = document.getElementById("ordersList");
+      list.innerHTML="";
+      let orders = await OrdersAPI.get();
+      // status mapping for filter
+      let statusMap = {
+        "Received": "received",
+        "Baking": "baking",
+        "Out": "out",
+        "Completed": "complete",
+        "Cancelled": "cancel"
+      };
+      let filtered = filter==="All"
+        ? orders
+        : orders.filter(o=>o.status===statusMap[filter]);
+      if(filtered.length===0){ list.innerHTML="<p>No orders</p>"; return; }
+
+      filtered.forEach(order=>{
+        // Support both old and new order formats
+        let customer = order.customer?.name || order.name || "";
+        let phone = order.customer?.phone || "";
+        let address = order.customer?.address || "";
+        let items = Array.isArray(order.items)
+          ? order.items.map(i=>i.name?`${i.name} × ${i.qty}`:i).join(", ")
+          : (order.items || []).join(", ");
+        let total = order.amounts?.total || order.total || 0;
+        let schedule = order.schedule
+          ? `${order.schedule.date} ${order.schedule.slot}`
+          : "";
+        let statusLabel = {
+          received: "Received",
+          baking: "Baking",
+          out: "Out for delivery",
+          complete: "Completed",
+          cancel: "Cancelled"
+        }[order.status] || order.status;
+        let statusClass = statusLabel.replace(/ /g,'');
+        div=document.createElement("div");
+        div.className="order";
+        div.innerHTML=`
+          <b>Order #${order.id}</b> - ${customer} <br>
+          ${phone ? `Phone: ${phone}<br>` : ""}
+          ${address ? `Address: ${address}<br>` : ""}
+          ${schedule ? `Delivery: ${schedule}<br>` : ""}
+          Items: ${items}<br>
+          Total: ₹${total}<br>
+          Status: <span class="status ${statusClass}">${statusLabel}</span><br>
+          <button onclick="updateStatus('${order.id}','Received')">Received</button>
+          <button onclick="updateStatus('${order.id}','Baking')">Baking</button>
+          <button onclick="updateStatus('${order.id}','Out')">Out</button>
+          <button onclick="updateStatus('${order.id}','Completed')">Completed</button>
+          <button onclick="updateStatus('${order.id}','Cancelled')">Cancelled</button>
+          <button onclick="deleteOrder('${order.id}')">Delete</button>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    async function showWhatsappLog() {
+      document.getElementById("ordersPanel").style.display = "none";
+      const logPanel = document.getElementById("whatsappLogPanel");
+      const logList = document.getElementById("whatsappLogList");
+      logPanel.style.display = "block";
+      logList.innerHTML = "<p>Loading log...</p>";
+
+      try {
+        const response = await fetch('api.php?action=get_whatsapp_log');
+        if (!response.ok) throw new Error('Failed to load log');
+        const logText = await response.text();
+        
+        const logEntries = logText.trim().split('\n');
+        if (logEntries.length === 0 || logEntries[0] === '') {
+          logList.innerHTML = "<p>Log is empty.</p>";
+          return;
+        }
+
+        logList.innerHTML = "";
+        const logRegex = /Intended to send to (\d+): "(.+)"/;
+
+        logEntries.reverse().forEach(entry => {
+          const match = entry.match(logRegex);
+          if (match) {
+            const phone = match[1];
+            const message = match[2];
+            const whatsappUrl = `https://wa.me/91${phone}?text=${encodeURIComponent(message)}`;
+            
+            const div = document.createElement("div");
+            div.className = "order";
+            div.innerHTML = `
+              <b>To:</b> ${phone}<br>
+              <b>Message:</b> ${message}<br>
+              <a href="${whatsappUrl}" target="_blank"><button style="margin-top: 0.5rem;">Send Manually</button></a>
+            `;
+            logList.appendChild(div);
+          }
+        });
+      } catch (error) {
+        logList.innerHTML = `<p style="color:red">${error.message}</p>`;
+      }
+    }
+  </script>
+</body>
+</html>

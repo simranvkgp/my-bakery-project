@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SweetCrust Bakery • Order Online</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#fffaf5;
+      --card:#ffffff;
+      --accent:#ff5a5f;
+      --accent-2:#ffa07a;
+      --ink:#222;
+      --muted:#6b7280;
+      --success:#16a34a;
+      --warn:#f59e0b;
+      --radius:18px;
+      --shadow:0 10px 30px rgba(0,0,0,.08);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;font-family:"Poppins",system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+    a{color:inherit}
+    .container{max-width:1200px;margin:0 auto;padding:24px}
+    header{position:sticky;top:0;z-index:50;background:linear-gradient(180deg, #fffaf5 55%, rgba(255,250,245,0.8));backdrop-filter:saturate(1.2) blur(6px);border-bottom:1px solid #f1e6dd}
+    .nav{display:flex;align-items:center;gap:18px}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:700}
+    .brand .logo{width:40px;height:40px;border-radius:12px;background: conic-gradient(from 0deg, #ffb3b6, #ffd6a5, #caffbf, #bde0fe, #ffc6ff, #ffb3b6);box-shadow:var(--shadow)}
+    .spacer{flex:1}
+    .btn{border:0;border-radius:999px;padding:10px 16px;background:var(--accent);color:white;font-weight:600;cursor:pointer;transition:transform .06s ease, box-shadow .2s ease;box-shadow:0 6px 16px rgba(255,90,95,.25)}
+    .btn:hover{transform:translateY(-1px)}
+    .btn.secondary{background:#111;color:#fff;box-shadow:0 6px 16px rgba(17,17,17,.15)}
+    .btn.ghost{background:#ffe5e6;color:#b91c1c}
+    .chip{padding:6px 12px;border-radius:999px;border:1px solid #f1e6dd;background:#fff}
+    .grid{display:grid;gap:18px}
+    .hero{display:grid;grid-template-columns:1.4fr .9fr;gap:24px;align-items:center}
+    .hero .card{padding:28px;border-radius:var(--radius);background:var(--card);box-shadow:var(--shadow)}
+    .hero h1{font-size:40px;line-height:1.2;margin:0}
+    .hero p{color:var(--muted);margin-top:8px}
+    .searchbar{display:flex;gap:8px;margin-top:16px}
+    input, select, textarea {font:inherit}
+    .input{flex:1;padding:12px 14px;border:1px solid #f1e6dd;border-radius:14px;background:#fff}
+    .catalog{margin-top:28px}
+    .cards{display:grid;grid-template-columns:repeat(12,1fr);gap:18px}
+    .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .product{grid-column:span 3;display:flex;flex-direction:column;overflow:hidden}
+    .product img{width:100%;height:170px;object-fit:cover}
+    .product .meta{padding:14px}
+    .product .title{font-weight:700}
+    .product .price{color:var(--accent);font-weight:700}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .justify-between{justify-content:space-between}
+    .muted{color:var(--muted)}
+    .badge{background:#fff1f2;color:#be123c;border:1px solid #ffe4e6;border-radius:10px;padding:2px 8px;font-size:12px}
+    .pill{background:#eef2ff;color:#3730a3;border:1px solid #e0e7ff;border-radius:999px;padding:3px 10px;font-size:12px}
+    aside.cart{position:fixed;right:20px;bottom:20px;width:360px;max-height:80vh;overflow:auto;background:#fff;border-radius:20px;box-shadow:var(--shadow);padding:16px}
+    aside.cart h3{margin:0 0 8px 0}
+    .cart-item{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed #f1e6dd}
+    .cart-item:last-child{border-bottom:0}
+    .qty{display:flex;align-items:center;border:1px solid #f1e6dd;border-radius:10px}
+    .qty button{background:transparent;border:0;padding:6px 10px;cursor:pointer}
+    .divider{height:1px;background:#f1e6dd;margin:12px 0}
+    .totals{display:grid;grid-template-columns:1fr auto;gap:8px}
+    .checkout{margin-top:12px}
+    .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px}
+    .sheet.open{display:flex}
+    .panel{width:min(720px,96vw);background:#fff;border-radius:20px;box-shadow:var(--shadow);overflow:hidden;max-height:90vh;display:flex;flex-direction:column}
+    .panel header{position:static;background:#fff;border-bottom:1px solid #f1e6dd}
+    .panel .body{padding:18px;overflow-y:auto}
+    form.checkout-form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    form.checkout-form .full{grid-column:1/-1}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px solid #f6efe6;text-align:left}
+    .status{padding:6px 10px;border-radius:999px;font-size:12px;border:1px solid #eee}
+    .st-received{background:#ecfeff;color:#155e75;border-color:#a5f3fc}
+    .st-baking{background:#fff7ed;color:#9a3412;border-color:#fed7aa}
+    .st-out{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
+    .st-complete{background:#ecfdf5;color:#065f46;border-color:#a7f3d0}
+    .st-cancel{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
+    .toast{position:fixed;right:20px;top:20px;background:#111;color:#fff;padding:12px 14px;border-radius:12px;box-shadow:var(--shadow);opacity:0;transform:translateY(-10px);transition:.3s}
+    .toast.show{opacity:1;transform:translateY(0)}
+    .cta{display:inline-flex;align-items:center;gap:8px}
+    .hidden{display:none}
+
+    .success-icon {
+      width: 80px;
+      height: 80px;
+      background: #dcfce7; /* light green */
+      color: var(--success);
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #confWhatsapp .btn {
+      background: #25D366; /* WhatsApp green */
+      box-shadow: 0 6px 16px rgba(37, 211, 102, .3);
+    }
+
+    /* Responsive */
+    @media (max-width: 1100px){
+      .product{grid-column:span 4}
+    }
+    @media (max-width: 960px){
+      .nav{flex-wrap:wrap}
+      .nav > .row{order:3;width:100%;justify-content:center}
+      .hero{grid-template-columns:1fr}
+      .product{grid-column:span 6}
+    }
+    @media (max-width: 760px){
+      .product{grid-column:span 12}
+      aside.cart{left:12px;right:12px;width:auto;max-height: 60vh;}
+      form.checkout-form{grid-template-columns:1fr}
+      .hero h1{font-size:32px}
+      .brand{font-size:16px}
+      .brand .logo{width:32px;height:32px}
+      .btn{padding:8px 12px;font-size:14px}
+    }
+    @media (max-width: 540px){
+      .hero .card{padding:20px}
+      .hero h1{font-size:28px}
+      .container{padding:16px}
+      .panel .body{padding:16px}
+      .nav{gap:12px}
+      .brand{gap:8px}
+      .brand .logo{width:28px;height:28px}
+      .btn{padding:6px 10px;font-size:13px}
+      .chip{padding:4px 10px;font-size:13px}
+      .cart-item{grid-template-columns:1fr;gap:8px;text-align:center}
+      .cart-item .row{justify-content:center}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <div class="brand"><div class="logo"></div> SweetCrust Bakery</div>
+      <nav class="row">
+        <button class="chip" data-filter="all">All</button>
+        <button class="chip" data-filter="cakes">Cakes</button>
+        <button class="chip" data-filter="pastries">Pastries</button>
+        <button class="chip" data-filter="breads">Breads</button>
+        <button class="chip" data-filter="cookies">Cookies</button>
+      </nav>
+      <div class="spacer"></div>
+      <button id="adminBtn" class="btn secondary" title="Admin Panel">Admin</button>
+      <button id="cartBtn" class="btn" title="Cart">Cart (<span id="cartCount">0</span>)</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="card">
+        <h1>Freshly baked happiness, delivered to your door.</h1>
+        <p>Order cakes, pastries, cookies, and more from our handcrafted selection. Same‑day delivery in most areas.</p>
+        <div class="searchbar">
+          <input id="search" class="input" placeholder="Search for chocolate cake, red velvet, croissant…" />
+          <select id="sort" class="input" style="width:200px">
+            <option value="featured">Sort: Featured</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+            <option value="alpha">A → Z</option>
+          </select>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <span class="pill">Free delivery over ₹499</span>
+          <span class="pill">100% Eggless options</span>
+          <span class="pill">Baked fresh daily</span>
+        </div>
+      </div>
+      <div class="card" style="overflow:hidden">
+        <img src="https://images.unsplash.com/photo-1512058564366-18510be2db19?q=80&w=1600&auto=format&fit=crop" alt="Bakery hero" style="width:100%;height:100%;object-fit:cover">
+      </div>
+    </section>
+
+    <section class="catalog">
+      <div class="row justify-between" style="margin-bottom:8px">
+        <h2 style="margin:0">Menu</h2>
+        <small class="muted">Tip: Click a product to see details and add to cart.</small>
+      </div>
+      <div id="productGrid" class="cards"></div>
+    </section>
+  </main>
+
+  <!-- Cart Sidebar -->
+  <aside class="cart hidden" id="cartSidebar">
+    <div class="row justify-between">
+      <h3>Your Cart</h3>
+      <button class="btn ghost" id="closeCart">Close</button>
+    </div>
+    <div id="cartItems"></div>
+    <div class="divider"></div>
+    <div class="totals">
+      <div class="muted">Subtotal</div><div id="subtotal">₹0</div>
+      <div class="muted">Delivery</div><div id="delivery">₹0</div>
+      <div class="muted">GST (5%)</div><div id="tax">₹0</div>
+      <strong>Total</strong><strong id="grandTotal">₹0</strong>
+    </div>
+    <div class="checkout">
+      <button class="btn" id="checkoutBtn" style="width:100%">Proceed to Checkout</button>
+    </div>
+  </aside>
+
+  <!-- Checkout Sheet -->
+  <div class="sheet" id="checkoutSheet">
+    <div class="panel">
+      <header class="nav container" style="padding:14px 18px">
+        <div class="brand"><div class="logo" style="width:28px;height:28px"></div> Checkout</div>
+        <div class="spacer"></div>
+        <button id="closeCheckout" class="btn ghost">Close</button>
+      </header>
+      <div class="body">
+        <form id="checkoutForm" class="checkout-form">
+          <div>
+            <label>Name</label>
+            <input name="name" class="input" placeholder="Your full name" required />
+          </div>
+          <div>
+            <label>Phone</label>
+            <input name="phone" class="input" placeholder="10‑digit mobile" pattern="[0-9]{10}" required />
+          </div>
+          <div class="full">
+            <label>Address</label>
+            <input name="address" class="input" placeholder="Flat, Street, City, PIN" required />
+          </div>
+          <div>
+            <label>Delivery Date</label>
+            <input type="date" name="date" class="input" required />
+          </div>
+          <div>
+            <label>Delivery Slot</label>
+            <select name="slot" class="input" required>
+              <option value="10am-12pm">10am–12pm</option>
+              <option value="12pm-2pm">12pm–2pm</option>
+              <option value="4pm-6pm">4pm–6pm</option>
+              <option value="6pm-8pm">6pm–8pm</option>
+            </select>
+          </div>
+          <div class="full">
+            <label>Order Notes (optional)</label>
+            <textarea name="notes" class="input" placeholder="Candles number, message on cake, no nuts, etc." rows="3"></textarea>
+          </div>
+          <div class="full">
+            <button class="btn" type="submit">Place Order • <span id="payable">₹0</span></button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Panel -->
+  <div class="sheet" id="adminSheet">
+    <div class="panel">
+      <header class="nav container" style="padding:14px 18px">
+        <div class="brand"><div class="logo" style="width:28px;height:28px"></div> Admin Panel</div>
+        <div class="spacer"></div>
+        <button id="closeAdmin" class="btn ghost"">Close</button>
+      </header>
+      <div class="body" id="adminBody">
+        <div id="adminLogin">
+          <p class="muted">Demo login — use <strong>simu</strong> and password <strong>123</strong>.</p>
+          <form id="adminLoginForm" class="row" style="gap:8px;flex-wrap:wrap">
+            <input name="email" class="input" placeholder="Email" required style="min-width:220px" />
+            <input name="password" type="password" class="input" placeholder="Password" required style="min-width:160px" />
+            <button class="btn secondary" type="submit">Login</button>
+          </form>
+        </div>
+        <div id="adminArea" class="hidden">
+          <div class="row justify-between" style="margin-bottom:8px">
+            <div class="row" style="gap:8px">
+              <button class="chip" data-stfilter="all">All</button>
+              <button class="chip" data-stfilter="received">Received</button>
+              <button class="chip" data-stfilter="baking">Baking</button>
+              <button class="chip" data-stfilter="out">Out for delivery</button>
+              <button class="chip" data-stfilter="complete">Completed</button>
+              <button class="chip" data-stfilter="cancel">Cancelled</button>
+            </div>
+            <button id="logoutBtn" class="btn ghost">Logout</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th><th>Customer</th><th>Items</th><th>Total</th><th>Delivery</th><th>Status</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order Confirmation Sheet -->
+  <div class="sheet" id="orderConfirmationSheet">
+    <div class="panel" style="max-width: 420px; text-align: center;">
+      <div class="body" style="padding: 32px;">
+        <div class="success-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425a.247.247 0 0 1 .02-.022Z"></path>
+            </svg>
+        </div>
+        <h2 style="margin-top: 20px; font-size: 24px;">Order Placed Successfully!</h2>
+        <p class="muted" style="margin-top: 8px;">Thank you! Your order <strong id="confOrderId">#...</strong> is being processed.</p>
+        <div id="confWhatsapp" style="margin-top: 24px;">
+          <!-- WhatsApp link will be injected here -->
+        </div>
+        <button id="closeConfirmation" class="btn ghost" style="margin-top: 16px; background: transparent; color: var(--muted); box-shadow: none;">Continue Shopping</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // ——— Demo Data (JSON-like) ———
+    const PRODUCTS = [
+      {id:'ck-rv-1', name:'Red Velvet Celebration Cake', category:'cakes', price:899, rating:4.8, img:'https://images.unsplash.com/photo-1599785209796-f48b9a017ac4?q=80&w=1600&auto=format&fit=crop', tags:['Eggless','Best Seller']},
+      {id:'ck-ch-1', name:'Chocolate Truffle Cake', category:'cakes', price:799, rating:4.7, img:'https://images.unsplash.com/photo-1606313564200-e75d5e30476e?q=80&w=1600&auto=format&fit=crop', tags:['Eggless']},
+      {id:'ck-fr-1', name:'Fresh Fruit Cake', category:'cakes', price:949, rating:4.6, img:'https://images.unsplash.com/photo-1504754524776-8f4f37790ca0?q=80&w=1600&auto=format&fit=crop', tags:['Light']},
+      {id:'ps-ch-1', name:'Chocolate Éclair Pastry', category:'pastries', price:129, rating:4.5, img:'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?q=80&w=1600&auto=format&fit=crop', tags:['Creamy']},
+      {id:'ps-rv-1', name:'Red Velvet Pastry', category:'pastries', price:119, rating:4.4, img:'https://images.unsplash.com/photo-1541782814456-7df38127a53c?q=80&w=1600&auto=format&fit=crop', tags:['Eggless']},
+      {id:'ps-cr-1', name:'Croissant (Butter)', category:'breads', price:99, rating:4.3, img:'https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=1600&auto=format&fit=crop', tags:['Flaky']},
+      {id:'br-gr-1', name:'Garlic Bread Loaf', category:'breads', price:149, rating:4.2, img:'https://images.unsplash.com/photo-1549931319-a545dcf3bc73?q=80&w=1600&auto=format&fit=crop', tags:['Savory']},
+      {id:'ck-bt-1', name:'Butterscotch Cake', category:'cakes', price:749, rating:4.5, img:'https://images.unsplash.com/photo-1614702030885-8bee4a38fd05?q=80&w=1600&auto=format&fit=crop', tags:['Crunchy']},
+      {id:'co-ch-1', name:'Choco Chip Cookies (Box of 6)', category:'cookies', price:159, rating:4.6, img:'https://images.unsplash.com/photo-1509042239860-f550ce710b93?q=80&w=1600&auto=format&fit=crop', tags:['Best Seller']},
+      {id:'co-ot-1', name:'Oatmeal Raisin Cookies (Box of 6)', category:'cookies', price:149, rating:4.2, img:'https://images.unsplash.com/photo-1509440159596-0249088772ff?q=80&w=1600&auto=format&fit=crop', tags:['Hearty']}
+    ];
+
+    // ——— Utilities ———
+    const rupee = n => `₹${n.toLocaleString('en-IN')}`;
+    const el = (sel,root=document)=>root.querySelector(sel);
+    const els = (sel,root=document)=>Array.from(root.querySelectorAll(sel));
+    const toast = (msg, timeout=2200)=>{ const t = el('#toast'); t.textContent = msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), timeout); };
+
+    const CART_KEY = 'sc_cart_v1';
+    const ADMIN_SESSION = 'sc_admin_session';
+
+    const Cart = {
+      get(){ return JSON.parse(localStorage.getItem(CART_KEY)||'[]'); },
+      set(items){ localStorage.setItem(CART_KEY, JSON.stringify(items)); updateCartUI(); },
+      add(item){ const items=this.get(); const f=items.find(i=>i.id===item.id); if(f){ f.qty+=item.qty||1; } else { items.push({...item, qty:item.qty||1}); } this.set(items); toast('Added to cart 🛒'); },
+      remove(id){ const items=this.get().filter(i=>i.id!==id); this.set(items); },
+      change(id,delta){ const items=this.get(); const it=items.find(i=>i.id===id); if(!it)return; it.qty=Math.max(1, it.qty+delta); this.set(items); },
+      clear(){ localStorage.removeItem(CART_KEY); updateCartUI(); }
+    };
+
+    const Orders = {
+      async get(){
+        try {
+          const response = await fetch('api.php');
+          if (!response.ok) throw new Error('Network response was not ok');
+          return await response.json();
+        } catch (error) {
+          console.error('Failed to fetch orders:', error);
+          toast('Could not load orders.');
+          return [];
+        }
+      },
+      async set(list){
+        try {
+          const response = await fetch('api.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(list)
+          });
+          if (!response.ok) throw new Error('Network response was not ok');
+        } catch (error) {
+          console.error('Failed to save orders:', error);
+          toast('Could not save orders.');
+        }
+      },
+      async add(order){
+        const list = await this.get();
+        list.unshift(order);
+        await this.set(list);
+      }
+    };
+
+    // ——— Render Products ———
+    const grid = el('#productGrid');
+    function productCard(p){
+      const tags = (p.tags||[]).map(t=>`<span class="badge">${t}</span>`).join(' ');
+      return `<article class="card product" data-id="${p.id}" data-category="${p.category}" data-name="${p.name.toLowerCase()}" data-price="${p.price}">
+        <img alt="${p.name}" src="${p.img}">
+        <div class="meta">
+          <div class="row justify-between">
+            <div class="title">${p.name}</div>
+            <div class="price">${rupee(p.price)}</div>
+          </div>
+          <div class="row" style="margin-top:6px;gap:8px">
+            ${tags}
+            <span class="muted">★ ${p.rating}</span>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn" onclick="Cart.add({id:'${p.id}', name:'${p.name}', price:${p.price}})">Add to Cart</button>
+            <button class="chip" onclick="showQuick('${p.id}')">Details</button>
+          </div>
+        </div>
+      </article>`;
+    }
+    function renderProducts(list=PRODUCTS){ grid.innerHTML = list.map(productCard).join(''); }
+
+    // ——— Filters & Search ———
+    let currentFilter = 'all';
+    function applyFilters(){
+      const q = el('#search').value.trim().toLowerCase();
+      let items = PRODUCTS.filter(p=> currentFilter==='all' ? true : p.category===currentFilter );
+      if(q) items = items.filter(p=> p.name.toLowerCase().includes(q));
+      const sort = el('#sort').value;
+      if(sort==='price-asc') items.sort((a,b)=>a.price-b.price);
+      if(sort==='price-desc') items.sort((a,b)=>b.price-a.price);
+      if(sort==='alpha') items.sort((a,b)=>a.name.localeCompare(b.name));
+      renderProducts(items);
+    }
+
+    els('nav .chip').forEach(btn=>btn.addEventListener('click',()=>{ currentFilter = btn.dataset.filter; applyFilters(); }));
+    el('#search').addEventListener('input', applyFilters);
+    el('#sort').addEventListener('change', applyFilters);
+
+    // ——— Cart UI ———
+    const cartSidebar = el('#cartSidebar');
+    el('#cartBtn').addEventListener('click',()=>{ cartSidebar.classList.toggle('hidden'); updateCartUI(); });
+    el('#closeCart').addEventListener('click',()=>cartSidebar.classList.add('hidden'));
+
+    function updateCartUI(){
+      const items = Cart.get();
+      el('#cartCount').textContent = items.reduce((a,i)=>a+i.qty,0);
+      const wrap = el('#cartItems');
+      if(items.length===0){ wrap.innerHTML = `<p class="muted">Your cart is empty. Add some treats!</p>`; }
+      else {
+        wrap.innerHTML = items.map(i=>`
+          <div class="cart-item">
+            <div style="width:48px;height:48px;border-radius:10px;background:#fff6f6"></div>
+            <div>
+              <div><strong>${i.name}</strong></div>
+              <div class="muted">${rupee(i.price)} × ${i.qty}</div>
+            </div>
+            <div class="row">
+              <div class="qty">
+                <button onclick="Cart.change('${i.id}',-1)">–</button>
+                <span style="padding:0 10px">${i.qty}</span>
+                <button onclick="Cart.change('${i.id}',1)">+</button>
+              </div>
+              <button class="chip" onclick="Cart.remove('${i.id}')">Remove</button>
+            </div>
+          </div>`).join('');
+      }
+      const subtotal = items.reduce((a,i)=>a + i.price*i.qty, 0);
+      const delivery = subtotal>499||subtotal===0 ? 0 : 39;
+      const tax = Math.round(subtotal*0.05);
+      const grand = subtotal+delivery+tax;
+      el('#subtotal').textContent = rupee(subtotal);
+      el('#delivery').textContent = rupee(delivery);
+      el('#tax').textContent = rupee(tax);
+      el('#grandTotal').textContent = rupee(grand);
+      el('#payable').textContent = rupee(grand);
+    }
+
+    // ——— Checkout ———
+    const checkoutSheet = el('#checkoutSheet');
+    el('#checkoutBtn').addEventListener('click',()=>{
+      if(Cart.get().length===0){ toast('Add items before checkout'); return; }
+      checkoutSheet.classList.add('open');
+      // Set min date to today
+      const d = new Date();
+      el('[name="date"]').min = d.toISOString().split('T')[0];
+    });
+    el('#closeCheckout').addEventListener('click',()=>checkoutSheet.classList.remove('open'));
+
+    el('#checkoutForm').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const formData = Object.fromEntries(new FormData(e.target).entries());
+      const items = Cart.get();
+      const subtotal = items.reduce((a,i)=>a + i.price*i.qty, 0);
+      const delivery = subtotal>499||subtotal===0 ? 0 : 39;
+      const tax = Math.round(subtotal*0.05);
+      const grand = subtotal+delivery+tax;
+      const order = {
+        id: 'ORD' + Math.random().toString(36).slice(2,8).toUpperCase(),
+        customer: { name: formData.name, phone: formData.phone, address: formData.address },
+        schedule: { date: formData.date, slot: formData.slot },
+        notes: formData.notes||'',
+        items,
+        amounts: { subtotal, delivery, tax, total: grand },
+        status: 'received',
+        createdAt: new Date().toISOString()
+      };
+      await Orders.add(order);
+      Cart.clear();
+      checkoutSheet.classList.remove('open');
+      cartSidebar.classList.add('hidden');
+      
+      showOrderConfirmation(order);
+
+      location.hash = '#order-'+order.id; // deep link
+    });
+
+    // ——— Notifications (Web Notifications API) ———
+    function notify(title, body){
+      try{
+        if(!('Notification' in window)) { toast(title + ' ' + body); return; }
+        if(Notification.permission==='granted') new Notification(title, { body, icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="%23ff5a5f" d="M12 2a7 7 0 0 0-7 7v3.764l-1.447 2.894A1 1 0 0 0 4.447 18H8v1a4 4 0 0 0 8 0v-1h3.553a1 1 0 0 0 .894-1.447L19 12.764V9a7 7 0 0 0-7-7Z"/></svg>' });
+        else if(Notification.permission!=='denied'){
+          Notification.requestPermission().then(p=>{ if(p==='granted') notify(title, body); else toast(title + ' ' + body); });
+        } else { toast(title + ' ' + body); }
+      } catch(err){ toast(body); }
+    }
+
+    // ——— Order Confirmation Popup ———
+    const orderConfirmationSheet = el('#orderConfirmationSheet');
+    if (orderConfirmationSheet) {
+      el('#closeConfirmation', orderConfirmationSheet).addEventListener('click', () => orderConfirmationSheet.classList.remove('open'));
+    }
+
+    function showOrderConfirmation(order) {
+      notify(`Order ${order.id} placed!`, `Total ${rupee(order.amounts.total)}. We'll keep you updated.`);
+      
+      const whatsappMsg = `Thank you for your order at SweetCrust Bakery! Your order #${order.id} is confirmed.`;
+      const whatsappUrl = `https://wa.me/91${order.customer.phone}?text=${encodeURIComponent(whatsappMsg)}`;
+
+      el('#confOrderId', orderConfirmationSheet).textContent = `#${order.id}`;
+      // el('#confWhatsapp', orderConfirmationSheet).innerHTML = `<a href="${whatsappUrl}" target="_blank" class="btn">Send WhatsApp Confirmation</a>`;
+      
+      orderConfirmationSheet.classList.add('open');
+    }
+
+    // ——— Admin Panel ———
+    const adminSheet = el('#adminSheet');
+    el('#adminBtn').addEventListener('click',()=>{ adminSheet.classList.add('open'); drawAdmin(); });
+    el('#closeAdmin').addEventListener('click',()=>adminSheet.classList.remove('open'));
+
+    el('#adminLoginForm').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const {email, password} = Object.fromEntries(new FormData(e.target).entries());
+      if(email==='simu' && password==='123'){
+        sessionStorage.setItem(ADMIN_SESSION, '1');
+        drawAdmin(); toast('Welcome, Admin');
+      } else toast('Invalid credentials');
+    });
+
+    el('#logoutBtn').addEventListener('click',()=>{ sessionStorage.removeItem(ADMIN_SESSION); drawAdmin(); })
+
+    function drawAdmin(){
+      const logged = !!sessionStorage.getItem(ADMIN_SESSION);
+      el('#adminLogin').classList.toggle('hidden', logged);
+      el('#adminArea').classList.toggle('hidden', !logged);
+      if(!logged) return;
+      fillOrdersTable();
+    }
+
+    function statusBadge(st){
+      const map = {received:'st-received', baking:'st-baking', out:'st-out', complete:'st-complete', cancel:'st-cancel'};
+      const label = {received:'Received', baking:'Baking', out:'Out for delivery', complete:'Completed', cancel:'Cancelled'}[st]||st;
+      return `<span class="status ${map[st]}">${label}</span>`;
+    }
+
+    async function fillOrdersTable(filter='all'){
+      const tbody = el('#ordersTable');
+      let list = await Orders.get();
+      if(filter!=='all') list = list.filter(o=>o.status===filter);
+      if(list.length===0){ tbody.innerHTML = `<tr><td colspan="7" class="muted">No orders yet.</td></tr>`; return; }
+      tbody.innerHTML = list.map(o=>{
+        const items = o.items.map(i=>`${i.name} × ${i.qty}`).join(', ');
+        return `<tr data-id="${o.id}">
+          <td><strong>${o.id}</strong><br><small class="muted">${new Date(o.createdAt).toLocaleString()}</small></td>
+          <td>${o.customer.name}<br><small class="muted">${o.customer.phone}</small></td>
+          <td>${items}</td>
+          <td>${rupee(o.amounts.total)}</td>
+          <td>${o.schedule.date} ${o.schedule.slot}</td>
+          <td>${statusBadge(o.status)}</td>
+          <td>
+            <button class="btn ghost" onclick="cancelOrder('${o.id}')">Cancel</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function cancelOrder(orderId) {
+      const list = await Orders.get();
+      const order = list.find(o => o.id === orderId);
+      if (!order) {
+        toast('Order not found.');
+        return;
+      }
+
+      if (order.status === 'complete') {
+        alert("order is ready so u cant cancelled");
+        return;
+      }
+
+      if (order.status === 'cancel') {
+        toast('Order is already cancelled.');
+        return;
+      }
+      
+      if (confirm('Are you sure you want to cancel this order?')) {
+          order.status = 'cancel';
+          await Orders.set(list);
+          toast(`Order ${orderId} has been cancelled.`);
+          fillOrdersTable(document.querySelector('[data-stfilter].active')?.dataset.stfilter || 'all');
+      }
+    }
+
+    // Admin filters
+    els('[data-stfilter]').forEach(btn=>btn.addEventListener('click',()=>{
+      els('[data-stfilter]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      fillOrdersTable(btn.dataset.stfilter);
+    }));
+
+    // ——— Quick View ———
+    function showQuick(id){
+      const p = PRODUCTS.find(p=>p.id===id); if(!p) return;
+      const html = `<div class="panel" style="max-width:560px">
+        <header class="nav container" style="padding:12px 16px"><strong>${p.name}</strong><div class="spacer"></div><button class="btn ghost" onclick="closeQuick()">Close</button></header>
+        <div class="body">
+          <div class="row" style="gap:16px;align-items:center">
+            <img src="${p.img}" alt="${p.name}" style="width:220px;height:160px;object-fit:cover;border-radius:16px"/>
+            <div>
+              <div class="row" style="gap:8px;margin-bottom:6px">${(p.tags||[]).map(t=>`<span class='badge'>${t}</span>`).join('')} <span class="muted">★ ${p.rating}</span></div>
+              <div style="font-size:20px;font-weight:700">${rupee(p.price)}</div>
+              <p class="muted">Made fresh daily with premium ingredients. Custom message available at checkout.</p>
+              <div class="row" style="gap:8px">
+                <button class="btn" onclick="Cart.add({id:'${p.id}', name:'${p.name}', price:${p.price}});closeQuick()">Add to Cart</button>
+                <button class="chip" onclick="closeQuick()">Maybe later</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+      const sheet = document.createElement('div');
+      sheet.className = 'sheet open';
+      sheet.id = 'quickSheet';
+      sheet.innerHTML = html;
+      sheet.addEventListener('click', (e)=>{ if(e.target.id==='quickSheet') closeQuick(); });
+      document.body.appendChild(sheet);
+    }
+    function closeQuick(){ const s = el('#quickSheet'); if(s) s.remove(); }
+
+    // ——— Init ———
+    renderProducts();
+    applyFilters();
+    updateCartUI();
+
+    // Deep link: open admin or show last order toast
+    window.addEventListener('load', ()=>{
+      if(location.hash==="#admin") { adminSheet.classList.add('open'); drawAdmin(); }
+      if(location.hash.startsWith('#order-')){ toast('Thanks! Your order is being processed.'); }
+    });
+  </script>
+</body>
+</html>
