@@ -66,9 +66,10 @@
     .checkout{margin-top:12px}
     .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px}
     .sheet.open{display:flex}
-    .panel{width:min(720px,96vw);background:#fff;border-radius:20px;box-shadow:var(--shadow);overflow:hidden;max-height:90vh;display:flex;flex-direction:column}
+    .panel{width:min(1100px,96vw);background:#fff;border-radius:20px;box-shadow:var(--shadow);overflow:hidden;max-height:90vh;display:flex;flex-direction:column}
     .panel header{position:static;background:#fff;border-bottom:1px solid #f1e6dd}
     .panel .body{padding:18px;overflow-y:auto}
+    #checkoutSheet .panel { width: min(720px, 96vw); }
     form.checkout-form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
     form.checkout-form .full{grid-column:1/-1}
     table{width:100%;border-collapse:collapse}
@@ -84,16 +85,6 @@
     .cta{display:inline-flex;align-items:center;gap:8px}
     .hidden{display:none}
 
-    .success-icon {
-      width: 80px;
-      height: 80px;
-      background: #dcfce7; /* light green */
-      color: var(--success);
-      border-radius: 50%;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
     #confWhatsapp .btn {
       background: #25D366; /* WhatsApp green */
       box-shadow: 0 6px 16px rgba(37, 211, 102, .3);
@@ -145,7 +136,7 @@
         <button class="chip" data-filter="cookies">Cookies</button>
       </nav>
       <div class="spacer"></div>
-      <button id="adminBtn" class="btn secondary" title="Admin Panel">Admin</button>
+      <button id="adminBtn" class="btn secondary" title="Order details">Order details</button>
       <button id="cartBtn" class="btn" title="Cart">Cart (<span id="cartCount">0</span>)</button>
     </div>
   </header>
@@ -254,7 +245,7 @@
   <div class="sheet" id="adminSheet">
     <div class="panel">
       <header class="nav container" style="padding:14px 18px">
-        <div class="brand"><div class="logo" style="width:28px;height:28px"></div> Admin Panel</div>
+        <div class="brand"><div class="logo" style="width:28px;height:28px"></div> Order details</div>
         <div class="spacer"></div>
         <button id="closeAdmin" class="btn ghost"">Close</button>
       </header>
@@ -296,11 +287,7 @@
   <div class="sheet" id="orderConfirmationSheet">
     <div class="panel" style="max-width: 420px; text-align: center;">
       <div class="body" style="padding: 32px;">
-        <div class="success-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" fill="currentColor" viewBox="0 0 16 16">
-              <path d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425a.247.247 0 0 1 .02-.022Z"></path>
-            </svg>
-        </div>
+        <img src="img/done.jpg" alt="Order Placed" style="width: 150px; margin-bottom: 1rem;">
         <h2 style="margin-top: 20px; font-size: 24px;">Order Placed Successfully!</h2>
         <p class="muted" style="margin-top: 8px;">Thank you! Your order <strong id="confOrderId">#...</strong> is being processed.</p>
         <div id="confWhatsapp" style="margin-top: 24px;">
@@ -316,16 +303,16 @@
   <script>
     // ——— Demo Data (JSON-like) ———
     const PRODUCTS = [
-      {id:'ck-rv-1', name:'Red Velvet Celebration Cake', category:'cakes', price:899, rating:4.8, img:'https://images.unsplash.com/photo-1599785209796-f48b9a017ac4?q=80&w=1600&auto=format&fit=crop', tags:['Eggless','Best Seller']},
-      {id:'ck-ch-1', name:'Chocolate Truffle Cake', category:'cakes', price:799, rating:4.7, img:'https://images.unsplash.com/photo-1606313564200-e75d5e30476e?q=80&w=1600&auto=format&fit=crop', tags:['Eggless']},
-      {id:'ck-fr-1', name:'Fresh Fruit Cake', category:'cakes', price:949, rating:4.6, img:'https://images.unsplash.com/photo-1504754524776-8f4f37790ca0?q=80&w=1600&auto=format&fit=crop', tags:['Light']},
-      {id:'ps-ch-1', name:'Chocolate Éclair Pastry', category:'pastries', price:129, rating:4.5, img:'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?q=80&w=1600&auto=format&fit=crop', tags:['Creamy']},
-      {id:'ps-rv-1', name:'Red Velvet Pastry', category:'pastries', price:119, rating:4.4, img:'https://images.unsplash.com/photo-1541782814456-7df38127a53c?q=80&w=1600&auto=format&fit=crop', tags:['Eggless']},
-      {id:'ps-cr-1', name:'Croissant (Butter)', category:'breads', price:99, rating:4.3, img:'https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=1600&auto=format&fit=crop', tags:['Flaky']},
-      {id:'br-gr-1', name:'Garlic Bread Loaf', category:'breads', price:149, rating:4.2, img:'https://images.unsplash.com/photo-1549931319-a545dcf3bc73?q=80&w=1600&auto=format&fit=crop', tags:['Savory']},
-      {id:'ck-bt-1', name:'Butterscotch Cake', category:'cakes', price:749, rating:4.5, img:'https://images.unsplash.com/photo-1614702030885-8bee4a38fd05?q=80&w=1600&auto=format&fit=crop', tags:['Crunchy']},
-      {id:'co-ch-1', name:'Choco Chip Cookies (Box of 6)', category:'cookies', price:159, rating:4.6, img:'https://images.unsplash.com/photo-1509042239860-f550ce710b93?q=80&w=1600&auto=format&fit=crop', tags:['Best Seller']},
-      {id:'co-ot-1', name:'Oatmeal Raisin Cookies (Box of 6)', category:'cookies', price:149, rating:4.2, img:'https://images.unsplash.com/photo-1509440159596-0249088772ff?q=80&w=1600&auto=format&fit=crop', tags:['Hearty']}
+      {id:'ck-rv-1', name:'Red Velvet Celebration Cake', category:'cakes', price:899, rating:4.8, img:'img/Red Velvet Celebration Cake.jpg', tags:['Eggless','Best Seller']},
+      {id:'ck-ch-1', name:'Chocolate Truffle Cake', category:'cakes', price:799, rating:4.7, img:'img/Chocolate Truffle Cake.jpg', tags:['Eggless']},
+      {id:'ck-fr-1', name:'Fresh Fruit Cake', category:'cakes', price:949, rating:4.6, img:'img/Fresh Fruit Cake.jpg', tags:['Light']},
+      {id:'ps-ch-1', name:'Chocolate Éclair Pastry', category:'pastries', price:129, rating:4.5, img:'img/Chocolate Éclair Pastry.jpg', tags:['Creamy']},
+      {id:'ps-rv-1', name:'Red Velvet Pastry', category:'pastries', price:119, rating:4.4, img:'img/Red Velvet Pastry.jpg', tags:['Eggless']},
+      {id:'ps-cr-1', name:'Croissant (Butter)', category:'breads', price:99, rating:4.3, img:'img/Croissant (Butter).jpg', tags:['Flaky']},
+      {id:'br-gr-1', name:'Garlic Bread Loaf', category:'breads', price:149, rating:4.2, img:'img/Garlic Bread Loaf.jpg', tags:['Savory']},
+      {id:'ck-bt-1', name:'Butterscotch Cake', category:'cakes', price:749, rating:4.5, img:'img/Butterscotch Cake.jpg', tags:['Crunchy']},
+      {id:'co-ch-1', name:'Choco Chip Cookies (Box of 6)', category:'cookies', price:159, rating:4.6, img:"img/Choco Chip Cookies (Box of 6).jpg", tags:['Best Seller']},
+      {id:'co-ot-1', name:'Oatmeal Raisin Cookies (Box of 6)', category:'cookies', price:149, rating:4.2, img:"img/Oatmeal Raisin Cookies (Box of 6).jpg", tags:['Hearty']}
     ];
 
     // ——— Utilities ———
